@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 游戏 NPC 小镇</title>
+    <link rel="stylesheet" href="./styles.css?v=20260612-4" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar" aria-label="模拟器控制台">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <h1>AI 游戏 NPC 小镇</h1>
+            <p>导演事件、观察记忆、检查关系，让 NPC 自己长出小镇故事。</p>
+          </div>
+        </div>
+
+        <div class="toolbar" role="group" aria-label="模拟控制">
+          <button id="settingsBtn" class="button" type="button">LLM 设置</button>
+          <button id="pauseBtn" class="button primary" type="button">暂停模拟</button>
+          <button id="stepBtn" class="button" type="button">推进事件</button>
+          <button id="marketBtn" class="button" type="button">触发市集</button>
+          <label class="field-label" for="speedSelect">
+            速度
+            <select id="speedSelect">
+              <option value="0.7">0.7x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.8">1.8x</option>
+              <option value="3">3x</option>
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="roster-panel" aria-label="导演控制台">
+          <section class="panel-block">
+            <div class="section-row">
+              <div>
+                <span class="label">导演控制台</span>
+                <h2>选择 NPC</h2>
+              </div>
+              <span id="npcTotal" class="count-badge">6</span>
+            </div>
+            <div id="npcRoster" class="npc-roster" role="list"></div>
+          </section>
+
+          <section class="panel-block">
+            <span class="label">剧情模式</span>
+            <div class="scenario-list" role="group" aria-label="剧情模式">
+              <button class="scenario-button active" type="button" data-scenario="daily">
+                <strong>日常巡游</strong>
+                <span>让 NPC 按自己的日程自然相遇。</span>
+              </button>
+              <button class="scenario-button" type="button" data-scenario="market">
+                <strong>市集高峰</strong>
+                <span>把镇民吸引到广场和小店。</span>
+              </button>
+              <button class="scenario-button" type="button" data-scenario="conflict">
+                <strong>冲突测试</strong>
+                <span>制造一次容易吵起来的相遇。</span>
+              </button>
+              <button class="scenario-button" type="button" data-scenario="romance">
+                <strong>恋爱苗头</strong>
+                <span>让高好感 NPC 更容易靠近。</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="panel-block director-block" aria-labelledby="directorTitle">
+            <div>
+              <span class="label">导演事件</span>
+              <h2 id="directorTitle">写一句剧情</h2>
+            </div>
+            <form id="directorForm" class="director-form">
+              <textarea id="directorPrompt" rows="4" placeholder="例如：让莫青丢了一束花，贝南帮她找回来。"></textarea>
+              <button id="directorBtn" class="button primary" type="submit">生成事件</button>
+            </form>
+            <p id="directorStatus" class="director-status">输入一句剧情，系统会写入 NPC 记忆、关系和位置。</p>
+          </section>
+        </aside>
+
+        <section class="stage-panel" aria-label="小镇模拟画布">
+          <div class="stage-meta">
+            <div>
+              <span class="label">小镇时间</span>
+              <strong id="clockText">07:00</strong>
+            </div>
+            <div>
+              <span class="label">故事张力</span>
+              <strong id="tensionText">平稳</strong>
+            </div>
+            <div>
+              <span class="label">LLM</span>
+              <strong id="llmModeText">本地模拟</strong>
+            </div>
+          </div>
+          <div class="stage-copy">
+            <strong>实时小镇</strong>
+            <span>角色会按日程移动，靠近时自动聊天、交易、争执或心动。</span>
+          </div>
+          <div id="game" class="game-frame" role="img" aria-label="NPC 小镇 Phaser 画布"></div>
+          <div id="canvasFallback" class="canvas-fallback" hidden>
+            Phaser 没有加载成功。请确认已经运行 npm install，或查看浏览器控制台里的错误信息。
+          </div>
+        </section>
+
+        <aside class="inspector" aria-label="NPC 检查器">
+          <div class="inspector-head">
+            <div>
+              <span class="label">当前 NPC</span>
+              <h2 id="npcName">选择一个 NPC</h2>
+            </div>
+            <label class="field-label compact" for="npcSelect">
+              快速定位
+              <select id="npcSelect"></select>
+            </label>
+          </div>
+
+          <div class="npc-summary">
+            <div id="npcAvatar" class="npc-avatar" aria-hidden="true"></div>
+            <div>
+              <p id="npcRole">点击画布中的角色，查看他的记忆、性格和关系。</p>
+              <p id="npcStatus" class="status-line">模拟开始后，事件会自动写入日志。</p>
+            </div>
+          </div>
+
+          <section class="panel-section" aria-labelledby="traitsTitle">
+            <h3 id="traitsTitle">性格</h3>
+            <div id="traitsList" class="pill-row"></div>
+          </section>
+
+          <section class="panel-section" aria-labelledby="scheduleTitle">
+            <h3 id="scheduleTitle">当前日程</h3>
+            <p id="scheduleText" class="body-copy">等待选择 NPC。</p>
+          </section>
+
+          <section class="panel-section" aria-labelledby="memoryTitle">
+            <h3 id="memoryTitle">最近记忆</h3>
+            <ul id="memoryList" class="memory-list"></ul>
+          </section>
+
+          <section class="panel-section" aria-labelledby="relationshipTitle">
+            <h3 id="relationshipTitle">关系</h3>
+            <div id="relationshipList" class="relationship-list"></div>
+          </section>
+
+          <section class="panel-section story-section" aria-labelledby="storyTitle">
+            <div class="section-row">
+              <h3 id="storyTitle">故事回放</h3>
+              <button id="newspaperBtn" class="button small" type="button">生成小镇日报</button>
+            </div>
+            <p id="storyChain" class="story-chain">今天还没有形成故事链。</p>
+            <ol id="storyTimeline" class="story-timeline"></ol>
+            <article id="newspaperPanel" class="newspaper-panel" hidden></article>
+          </section>
+
+          <section class="panel-section log-section" aria-labelledby="logTitle">
+            <div class="section-row">
+              <h3 id="logTitle">事件日志</h3>
+              <span id="eventCount" class="count-badge">0</span>
+            </div>
+            <ol id="eventLog" class="event-log"></ol>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div id="settingsOverlay" class="settings-overlay" hidden></div>
+    <aside id="settingsPanel" class="settings-panel" aria-labelledby="settingsTitle" aria-hidden="true">
+      <form id="llmSettingsForm" class="settings-card">
+        <div class="settings-head">
+          <div>
+            <span class="label">生成配置</span>
+            <h2 id="settingsTitle">LLM 设置</h2>
+          </div>
+          <button id="closeSettingsBtn" class="icon-button" type="button" aria-label="关闭设置">×</button>
+        </div>
+
+        <div class="settings-grid">
+          <label class="settings-field" for="llmEndpoint">
+            <span>接口 URL</span>
+            <input id="llmEndpoint" name="endpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" autocomplete="off" />
+          </label>
+
+          <label class="settings-field" for="llmApiKey">
+            <span>API Key</span>
+            <input id="llmApiKey" name="apiKey" type="password" placeholder="sk-..." autocomplete="off" />
+          </label>
+
+          <label class="settings-field" for="llmModel">
+            <span>模型</span>
+            <input id="llmModel" name="model" type="text" placeholder="gpt-4o-mini" autocomplete="off" />
+          </label>
+
+          <label class="settings-field" for="llmTemperature">
+            <span>温度</span>
+            <input id="llmTemperature" name="temperature" type="number" min="0" max="1.5" step="0.1" value="0.7" />
+          </label>
+        </div>
+
+        <label class="toggle-row" for="llmEnabled">
+          <input id="llmEnabled" name="enabled" type="checkbox" />
+          <span>启用 LLM 生成事件台词</span>
+        </label>
+
+        <p id="llmStatusText" class="settings-note">当前使用本地模拟。保存后，新事件会优先调用你的 LLM 接口。</p>
+
+        <div class="settings-actions">
+          <button id="testLlmBtn" class="button" type="button">测试连接</button>
+          <button id="clearLlmBtn" class="button" type="button">清除配置</button>
+          <button class="button primary" type="submit">保存设置</button>
+        </div>
+      </form>
+    </aside>
+
+    <script src="./node_modules/phaser/dist/phaser.min.js?v=3.90.0"></script>
+    <script src="./src/town-sim.js?v=20260612-4"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "ai-town",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI 游戏 NPC 小镇 Web + Phaser demo",
+  "scripts": {
+    "start": "python -m http.server 4173 --bind 127.0.0.1",
+    "check": "node --check src/town-sim.js"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  }
+}
